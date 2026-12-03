@@ -350,6 +350,7 @@ button:active{transform:scale(.97)}
     <div class="list" id="list"></div>
     <div class="note">
       서버·회원가입 없이 이 기기 안에만 저장됩니다.<br>
+      백업은 ⇩로 내 드라이브나 카톡에 보내 두세요. 복원은 ⇧에서 그 파일을 고르면 돼요. (카톡은 먼저 파일을 다운로드해야 해요.)<br>
       <button class="link-btn" id="openPrivacy" type="button">개인정보처리방침</button>
     </div>
   </section>
@@ -1158,12 +1159,13 @@ $('#exportBtn').onclick = async () => {
   if (isNative()) {
     try {
       const FS = await getPlugin('Filesystem'), SH = await getPlugin('Share');
+      if (!FS || !SH) alert('공유 플러그인을 못 찾았어요 (FS=' + !!FS + ', Share=' + !!SH + ')');
       if (FS && SH) {
         const r = await FS.writeFile({ path: 'subtrack-backup.json', data: json, directory: 'CACHE', encoding: 'utf8' });
         await SH.share({ title: '구독정리 백업', url: r.uri, dialogTitle: '백업 파일 보내기' });
         return;
       }
-    } catch (e) { if (/cancel|dismiss/i.test(String(e && e.message || e))) return; }
+    } catch (e) { if (/cancel|dismiss/i.test(String(e && e.message || e))) return; alert('파일 공유 실패: ' + String(e && e.message || e)); }
   }
   const file = new File([json], 'subtrack-backup.json', { type: 'application/json' });
   try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: '구독정리 백업' }); return } }
