@@ -1,6 +1,6 @@
 {
-  "name": "SUBTRACK 구독 관리",
-  "short_name": "SUBTRACK",
+  "name": "구독정리",
+  "short_name": "구독정리",
   "description": "내 구독 서비스와 결제일을 한곳에서 관리",
   "lang": "ko",
   "start_url": "./index.html",

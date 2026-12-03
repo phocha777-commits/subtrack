@@ -318,7 +318,7 @@ button:active{transform:scale(.97)}
     <div>
       <div class="brand-row">
         <span class="brand">구독정리</span>
-        <button class="pro-pill" id="proBadge" type="button">PRO ₩4,900</button>
+        <button class="pro-pill" id="proBadge" type="button" hidden>PRO</button>
       </div>
       <h1 id="pageTitle">구독정리</h1>
     </div>
@@ -350,7 +350,6 @@ button:active{transform:scale(.97)}
     <div class="list" id="list"></div>
     <div class="note">
       서버·회원가입 없이 이 기기 안에만 저장됩니다.<br>
-      <button class="link-btn" id="testAlarmBtn" type="button">🔔 5초 뒤 알람 테스트</button>
       <button class="link-btn" id="openPrivacy" type="button">개인정보처리방침</button>
     </div>
   </section>
@@ -427,27 +426,6 @@ button:active{transform:scale(.97)}
   </div>
 </div></div>
 
-<!-- PRO(₩4,900 일회성) & 사전 수요 테스트 바텀시트 -->
-<div class="overlay" id="proOverlay"><div class="modal">
-  <div class="handle"></div>
-  <div class="modal-head">
-    <h2>구독정리 PRO · ₩4,900</h2>
-    <button class="back-btn" type="button" data-close>✕ 닫기</button>
-  </div>
-  <div class="card">
-    <h3 id="proModalTitle">한 번 결제로 영구 이용 (일회성 ₩4,900)</h3>
-    <p id="proModalDesc">구독 등록은 평생 무제한 무료입니다. 광고 제거·상세 리포트·전체 해지 직통 링크를 한 번 결제로 쓰려는 수요를 확인 중입니다.</p>
-    <ul>
-      <li><b>무료:</b> 구독 무제한 등록, 결제일 D-1 알림, 기본 해지 경로</li>
-      <li><b>PRO (₩4,900 일회성):</b> 광고 제거, OTT 6개월 갈아타기 플래너, 전체 원클릭 해지 직통 링크, 백업/리포트</li>
-    </ul>
-    <button class="btn-primary" id="interestProBtn" type="button">₩4,900 출시 시 결제할 의향 있음 (수요 기록)</button>
-    <button class="btn-secondary" id="toggleProBtn" type="button">개발 테스트: PRO 모드 켜기/끄기</button>
-    <p id="demandStat" style="font-size:12px;margin-top:10px;color:#a8b5ff"></p>
-  </div>
-  <button class="cancel" type="button" data-close style="margin-top:10px">닫기</button>
-</div></div>
-
 <!-- 앱 연결 바텀시트 -->
 <div class="overlay" id="linkOverlay"><div class="modal">
   <div class="handle"></div>
@@ -483,14 +461,14 @@ const KEY = 'subtrack-v1', PLAN_KEY = 'subtrack-plan-v1', PRO_KEY = 'subtrack-pr
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d } catch (e) { return d } };
 let subs = load(KEY, []);
 let plan = load(PLAN_KEY, { include: {}, months: {} });
-let isPro = !!load(PRO_KEY, false);
+const isPro = true; // v1: 결제 기능 전까지 모든 기능 무료
 let demand = load(DEMAND_KEY, { clicks: 0, lastAt: null });
 
 subs.forEach(s => { if (!s.id) s.id = Math.random().toString(36).slice(2, 10) });
 const persist = () => localStorage.setItem(KEY, JSON.stringify(subs));
 const savePlan = () => localStorage.setItem(PLAN_KEY, JSON.stringify(plan));
 const saveDemand = () => localStorage.setItem(DEMAND_KEY, JSON.stringify(demand));
-const setPro = v => { isPro = !!v; localStorage.setItem(PRO_KEY, JSON.stringify(isPro)); renderAll() };
+
 persist();
 
 /* ---------- 공통 ---------- */
@@ -526,9 +504,18 @@ async function openExternalUrl(url) {
 }
 
 /* ---------- 결제 하루 전(D-1) 로컬 알림 ---------- */
+let LNPlugin = null;
+async function getNotifPlugin() {
+  if (LNPlugin || !isNative()) return LNPlugin;
+  const cap = window.Capacitor;
+  if (cap && cap.Plugins && cap.Plugins.LocalNotifications) LNPlugin = cap.Plugins.LocalNotifications;
+  else if (cap && typeof cap.registerPlugin === 'function') LNPlugin = cap.registerPlugin('LocalNotifications');
+  else { try { const core = await import('./capacitor-core.js'); LNPlugin = core.registerPlugin('LocalNotifications') } catch (e) { LNPlugin = null } }
+  return LNPlugin;
+}
 async function scheduleD1Alarms() {
-  const LN = window.Capacitor?.Plugins?.LocalNotifications;
-  if (!isNative() || !LN) return;
+  const LN = await getNotifPlugin();
+  if (!isNative() || !LN || !subs.length) return;
   try {
     const perm = await LN.requestPermissions();
     if (perm.display !== 'granted') return;
@@ -551,7 +538,7 @@ async function scheduleD1Alarms() {
         id: idx + 1,
         title: `내일 ${s.name} 결제 예정`,
         body: `${fmt(monthlyPrice(s))} 결제 전, 계속 쓸지 확인해 보세요.`,
-        schedule: { at: d1, allowWhileIdle: true }
+        schedule: { at: d1.toISOString(), allowWhileIdle: true }
       });
     });
 
@@ -561,32 +548,6 @@ async function scheduleD1Alarms() {
   } catch (e) {}
 }
 
-$('#testAlarmBtn').onclick = async () => {
-  const LN = window.Capacitor?.Plugins?.LocalNotifications;
-  if (!isNative() || !LN) {
-    alert('안드로이드 앱(로컬 알림 플러그인 설치 후 빌드)에서 테스트할 수 있습니다.');
-    return;
-  }
-  try {
-    const perm = await LN.requestPermissions();
-    if (perm.display !== 'granted') {
-      alert('휴대폰 설정 > 앱 > 구독정리에서 알림 권한을 허용해 주세요.');
-      return;
-    }
-    await LN.schedule({
-      notifications: [{
-        id: 99999,
-        title: '구독정리 알림 테스트',
-        body: '결제 하루 전 오전 9시에 이렇게 알림이 울립니다.',
-        schedule: { at: new Date(Date.now() + 5000), allowWhileIdle: true }
-      }]
-    });
-    alert('5초 뒤에 테스트 알람이 울립니다. 앱을 백그라운드로 내려도 울립니다.');
-  } catch (e) {
-    alert('알림 예약 중 오류가 발생했습니다: ' + (e.message || e));
-  }
-};
-
 function daysUntil(day) {
   const t = new Date(), today = new Date(t.getFullYear(), t.getMonth(), t.getDate());
   let d = payDate(t.getFullYear(), t.getMonth(), day);
@@ -595,39 +556,15 @@ function daysUntil(day) {
 }
 
 function syncProUI() {
-  const badge = $('#proBadge');
-  badge.textContent = isPro ? 'PRO 활성' : 'PRO ₩4,900';
-  badge.classList.toggle('on', isPro);
-  $('#limitHint').textContent = `${subs.length}개 등록됨 · 무료 무제한`;
-  $('#proModalTitle').textContent = isPro
-    ? 'PRO 모드가 켜져 있어요 (일회성 ₩4,900)'
-    : '한 번 결제로 영구 이용 (일회성 ₩4,900)';
-  $('#toggleProBtn').textContent = isPro ? '개발 테스트: PRO 끄기' : '개발 테스트: PRO 켜기';
-  $('#demandStat').textContent = demand.clicks > 0
-    ? `이 기기에서 기록된 ₩4,900 결제 의향 클릭: ${demand.clicks}회`
-    : '아직 기록된 결제 의향 클릭이 없습니다.';
+  const hint = $('#limitHint'); if (hint) hint.textContent = `${subs.length}개 등록됨 · 무료 무제한`;
 }
-
-function openProModal() {
-  syncProUI();
-  show('#proOverlay');
-}
-
-$('#proBadge').onclick = () => openProModal();
-$('#interestProBtn').onclick = () => {
-  demand.clicks += 1;
-  demand.lastAt = new Date().toISOString();
-  saveDemand();
-  syncProUI();
-  alert('₩4,900 일회성 PRO 결제 의향이 이 기기에 기록되었습니다.');
-};
-$('#toggleProBtn').onclick = () => { setPro(!isPro); hide('#proOverlay') };
+function openProModal() { }
 
 /* ---------- 주요 서비스 프리셋 + 원클릭 해지 직통 가이드 ---------- */
 const CATALOG = [
   {
     name: '넷플릭스', cat: 'OTT', color: '#e50914', pkg: 'com.netflix.mediaclient', re: /넷플릭스|netflix/i,
-    plans: [['광고형', 5500], ['스탠다드', 13500], ['프리미엄', 17000]],
+    plans: [['광고형 스탠다드', 7000], ['스탠다드', 13500], ['프리미엄', 17000]],
     cancelUrl: 'https://www.netflix.com/cancelplan',
     cancelSteps: '계정 페이지 접속 → 멤버십 해지 선택 → 해지 완료 확인(결제일까지 시청 가능)'
   },

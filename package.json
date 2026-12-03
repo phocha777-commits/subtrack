@@ -1,8 +1,8 @@
 {
   "name": "subtrack-mobile",
-  "version": "0.3.0",
+  "version": "1.0.0",
   "private": true,
-  "description": "SUBTRACK subscription tracker (Capacitor Android)",
+  "description": "구독정리 (Capacitor Android)",
   "scripts": {
     "android:add": "cap add android && node scripts/patch-android.js",
     "android:icons": "capacitor-assets generate --android --iconBackgroundColor \"#171b28\" --splashBackgroundColor \"#10131b\"",
@@ -11,7 +11,8 @@
   },
   "dependencies": {
     "@capacitor/android": "^6.0.0",
-    "@capacitor/core": "^6.0.0"
+    "@capacitor/core": "^6.0.0",
+    "@capacitor/local-notifications": "^6.0.0"
   },
   "devDependencies": {
     "@capacitor/assets": "^3.0.5",
