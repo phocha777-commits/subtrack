@@ -52,8 +52,8 @@ button:active{transform:scale(.97)}
 .top h1{font-size:24px;font-weight:800;margin:4px 0 0;letter-spacing:-.6px}
 .top-actions{display:flex;gap:8px}
 .iconbtn{
-  width:40px;height:40px;border-radius:14px;background:var(--surface);
-  display:grid;place-items:center;color:var(--muted);font-size:17px;
+  height:40px;padding:0 12px;border-radius:14px;background:var(--surface);
+  display:grid;place-items:center;color:var(--muted);font-size:13px;font-weight:700;white-space:nowrap;
 }
 .iconbtn:active{background:var(--surface2);color:var(--text)}
 
@@ -323,8 +323,8 @@ button:active{transform:scale(.97)}
       <h1 id="pageTitle">구독정리</h1>
     </div>
     <div class="top-actions">
-      <button class="iconbtn" id="importBtn" title="백업 불러오기">⇧</button>
-      <button class="iconbtn" id="exportBtn" title="데이터 백업">⇩</button>
+      <button class="iconbtn" id="importBtn" title="백업 파일에서 복원">⇧ 복원</button>
+      <button class="iconbtn" id="exportBtn" title="데이터 백업">⇩ 백업</button>
       <input type="file" id="importFile" accept=".json,application/json" hidden>
     </div>
   </header>
@@ -350,7 +350,7 @@ button:active{transform:scale(.97)}
     <div class="list" id="list"></div>
     <div class="note">
       서버·회원가입 없이 이 기기 안에만 저장됩니다.<br>
-      백업은 ⇩로 내 드라이브나 카톡에 보내 두세요. 복원은 ⇧에서 그 파일을 고르면 돼요. (카톡은 먼저 파일을 다운로드해야 해요.)<br>
+      백업은 위쪽 ‘⇩ 백업’으로 내 드라이브나 카톡에 보내 두세요. 복원은 ‘⇧ 복원’에서 그 파일을 고르면 돼요. (카톡은 먼저 파일을 다운로드해야 해요.)<br>
       <button class="link-btn" id="openPrivacy" type="button">개인정보처리방침</button>
     </div>
   </section>
