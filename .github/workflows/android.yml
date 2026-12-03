@@ -16,14 +16,17 @@ jobs:
           distribution: temurin
           java-version: 17
       - name: Build APK
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
         run: |
-          if [ ! -f package.json ]; then
-            cd "$(dirname "$(find . -name package.json -not -path '*/node_modules/*' | head -1)")"
-          fi
           npm install
           npx cap add android
           node scripts/patch-android.js
           npx cap sync android
+
+          # 앱 아이콘: 루트의 icon-only.png 사용
           rm -rf android/app/src/main/res/mipmap-anydpi-v26
           for dir in android/app/src/main/res/mipmap-*; do
             if [ -d "$dir" ]; then
@@ -32,11 +35,32 @@ jobs:
               cp icon-only.png "$dir/ic_launcher_round.png"
             fi
           done
+
+          # 업데이트마다 버전 번호 자동 증가 (스토어 업데이트에 필요)
+          sed -i "s/versionCode 1$/versionCode ${{ github.run_number }}/" android/app/build.gradle
+          VERSION_NAME=$(node -p "require('./package.json').version")
+          sed -i "s/versionName \"1.0\"/versionName \"$VERSION_NAME\"/" android/app/build.gradle
+
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon
+          ./gradlew assembleDebug assembleRelease --no-daemon
           cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/app-debug.apk"
+
+          # 출시용 서명 (GitHub Secrets에 키가 있을 때만)
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > release.jks
+            BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+            "$BT/zipalign" -p -f 4 app/build/outputs/apk/release/app-release-unsigned.apk aligned.apk
+            "$BT/apksigner" sign --ks release.jks --ks-pass env:KEYSTORE_PASSWORD --ks-key-alias "$KEY_ALIAS" --key-pass env:KEYSTORE_PASSWORD --out "$GITHUB_WORKSPACE/gudokjeongri-release.apk" aligned.apk
+            "$BT/apksigner" verify "$GITHUB_WORKSPACE/gudokjeongri-release.apk"
+            rm -f release.jks
+          fi
       - uses: actions/upload-artifact@v4
         with:
-          name: subtrack-apk
+          name: test-apk
           path: app-debug.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-apk
+          path: gudokjeongri-release.apk
+          if-no-files-found: ignore
