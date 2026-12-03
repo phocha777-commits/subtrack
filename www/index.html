@@ -1147,8 +1147,24 @@ function renderRotate() {
 }
 
 /* ---------- 백업 & 복원 ---------- */
+async function getPlugin(name) {
+  const cap = window.Capacitor;
+  if (!cap) return null;
+  if (cap.Plugins && cap.Plugins[name]) return cap.Plugins[name];
+  return typeof cap.registerPlugin === 'function' ? cap.registerPlugin(name) : null;
+}
 $('#exportBtn').onclick = async () => {
   const json = JSON.stringify({ subs, plan }, null, 2);
+  if (isNative()) {
+    try {
+      const FS = await getPlugin('Filesystem'), SH = await getPlugin('Share');
+      if (FS && SH) {
+        const r = await FS.writeFile({ path: 'subtrack-backup.json', data: json, directory: 'CACHE', encoding: 'utf8' });
+        await SH.share({ title: '구독정리 백업', url: r.uri, dialogTitle: '백업 파일 보내기' });
+        return;
+      }
+    } catch (e) { if (/cancel|dismiss/i.test(String(e && e.message || e))) return; }
+  }
   const file = new File([json], 'subtrack-backup.json', { type: 'application/json' });
   try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: '구독정리 백업' }); return } }
   catch (e) { if (e.name === 'AbortError') return }
