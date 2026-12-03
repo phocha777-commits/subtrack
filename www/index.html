@@ -577,14 +577,14 @@ const CATALOG = [
   {
     name: '티빙', cat: 'OTT', color: '#ff153c', pkg: 'net.cj.cjhv.gs.tving', re: /티빙|tving/i,
     plans: [['광고형', 5500], ['베이직', 9500], ['스탠다드', 13500], ['프리미엄', 17000]],
-    cancelUrl: 'https://www.tving.com/my/subscription',
-    cancelSteps: 'MY → 이용권 내역 → 해지 신청 선택'
+    cancelUrl: '',
+    cancelSteps: '티빙 앱 로그인 → MY → 이용권/캐시 내역 → 변경/해지 → 정기결제 해지하기 (구글·애플 결제는 스토어 구독에서 해지)'
   },
   {
     name: '쿠팡 와우', cat: '쇼핑', color: '#0074e9', pkg: 'com.coupang.mobile.play', re: /쿠팡|coupang/i,
     plans: [['와우 멤버십', 7890]],
-    cancelUrl: 'https://www.coupang.com/np/rocketwow',
-    cancelSteps: '마이쿠팡 → 와우 멤버십 → 해지하기 선택'
+    cancelUrl: '',
+    cancelSteps: '쿠팡 앱에서만 가능해요: 마이쿠팡 → 설정 → 와우 멤버십 → 해지하기 → 해지 신청 완료하기'
   },
   {
     name: '디즈니+', cat: 'OTT', color: '#113ccf', pkg: 'com.disney.disneyplus', re: /디즈니|disney/i,
@@ -595,19 +595,19 @@ const CATALOG = [
   {
     name: '웨이브', cat: 'OTT', color: '#1351f9', pkg: 'kr.co.captv.pooqV2', re: /웨이브|wavve/i,
     plans: [['베이직', 7900], ['스탠다드', 10900], ['프리미엄', 13900]],
-    cancelUrl: 'https://www.wavve.com/my/ticket',
-    cancelSteps: 'MY → 이용권 → 정기결제 해지 선택'
+    cancelUrl: '',
+    cancelSteps: '웨이브 앱 또는 웹에 로그인 → MY → 이용권 → 정기결제 해지 선택 (구글·애플 결제는 스토어 구독에서 해지)'
   },
   {
     name: '왓챠', cat: 'OTT', color: '#ff0558', pkg: 'com.frograms.wplay', re: /왓챠|watcha/i,
     plans: [['베이직', 7900], ['프리미엄', 12900]],
-    cancelUrl: 'https://watcha.com/settings/subscription',
+    cancelUrl: '',
     cancelSteps: '설정 → 구독 관리 → 해지하기 선택'
   },
   {
     name: '네이버 플러스', cat: '쇼핑', color: '#03c75a', pkg: '', re: /네이버|naver/i,
     plans: [['월간', 4900]],
-    cancelUrl: 'https://nid.naver.com/user2/help/myInfo.nhn',
+    cancelUrl: '',
     cancelSteps: '네이버플러스 멤버십 페이지 → 내 멤버십 관리 → 해지 신청'
   },
   {
@@ -637,7 +637,7 @@ const CATALOG = [
   {
     name: '멜론', cat: '음악', color: '#00cd3c', pkg: 'com.iloen.melon', re: /멜론|melon/i,
     plans: [['스트리밍', 7900], ['클럽', 10900]],
-    cancelUrl: 'https://www.melon.com/mymusic/dc/mymusicdcinfo_inform.htm',
+    cancelUrl: '',
     cancelSteps: '내 정보 → 이용권 관리 → 정기결제 해지'
   },
   {
@@ -649,7 +649,7 @@ const CATALOG = [
   {
     name: '밀리의 서재', cat: '생산성', color: '#d4a116', pkg: 'kr.co.millie.millieshelf', re: /밀리|millie/i,
     plans: [['월간', 9900]],
-    cancelUrl: 'https://www.millie.co.kr/v3/my/manage',
+    cancelUrl: '',
     cancelSteps: '관리 → 구독 해지 신청 선택'
   },
   {
@@ -828,7 +828,7 @@ function openPicker() {
 function renderCancelGuide(name) {
   const wrap = $('#cancelGuideWrap');
   const guide = findGuide(name);
-  if (!guide || !guide.cancelUrl) {
+  if (!guide) {
     wrap.hidden = true;
     wrap.innerHTML = '';
     return;
@@ -841,6 +841,11 @@ function renderCancelGuide(name) {
       <button type="button" class="cancel-link" id="proUnlockGuideBtn">PRO(₩4,900)에서 바로 해지 링크 열기</button>
     </div>`;
     $('#proUnlockGuideBtn').onclick = () => openProModal();
+  } else if (!guide.cancelUrl) {
+    wrap.innerHTML = `<div class="cancel-box">
+      <b>✂️ ${esc(guide.name)} 해지 방법</b>
+      <small>${esc(guide.cancelSteps)}</small>
+    </div>`;
   } else {
     wrap.innerHTML = `<div class="cancel-box">
       <b>✂️ ${esc(guide.name)} 해지 직통 경로</b>
